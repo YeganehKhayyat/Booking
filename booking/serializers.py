@@ -1,14 +1,44 @@
 from rest_framework import serializers
 
-class ServiceOfferingSerializers(serializers.Serializer):
+from booking.models import ServiceOffering
+
+class ServiceOfferingSerializers(serializers.ModelSerializer):
     
-    i = serializers.IntegerField(read_only = True)
+    class Meta:
+        model = ServiceOffering
+        fields = [
+            "id",
+            "title",
+            "description",
+            "duration_minutes",
+            "price",
+            "is_active"
+        ]
+        
+        read_only_fields = [
+            "id" , 
+            "is_active"
+        ]
     
-    title = serializers.CharField()
-    description = serializers.CharField()
+    def validate_title(self , value):
+        
+        if(len(value.strip()) < 5):
+            raise serializers.ValidationError(
+                "Title must have at least 5 char"
+            )
+            
+        return value.strip()
     
-    duration_minutes = serializers.IntegerField()
-    price = serializers.IntegerField()
-    
-    is_active = serializers.BooleanField()
-    
+    def validate(self , attrs):
+        duration = attrs.get("duration_minutes")
+        price = attrs.get("price")
+        
+        if duration is not None and price is not None:
+            if duration > 120 and price == 0:
+                raise serializers.ValidationError({
+                    "price" : (
+                        "service longer than 120 minutes cannot be free."
+                    )
+                })
+                
+        return attrs
