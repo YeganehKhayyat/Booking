@@ -106,5 +106,16 @@ class ServiceDetailV2APIView(generics.RetrieveUpdateAPIView):
     
     serializer_class = ServiceOfferingSerializers
     permission_classes = [AllowAny]
+    
+    # def get_object(self):
+        
+    #     print("URL kwargs:" , self.kwargs)
+    #     print("Lookup field:" , self.lookup_field)
+    #     print("Lookup URL kwargs:" , self.lookup_url_kwarg)
+        
+    #     obj = super().get_object()
+        
+    #     print("URL kwargs:" , obj.pk , obj.title)
+    #     return obj
         
         
