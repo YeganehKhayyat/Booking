@@ -72,7 +72,33 @@ class ServiceOfferingViewSet(ModelViewSet):
         status= status.HTTP_200_OK
         )
         
-    
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="activate"
+        )
+    def activate(self , request , pk= None):
+        service = self.get_object()
+        
+        service.is_active = True
+        service.save(update_field = ['is_active'])
+        
+        return Response(
+            {"message" : "Service activated successfully"},
+            status = status.HTTP_200_OK
+        )
+        
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path= "active-count"
+    )
+    def active_count(self , request):
+        count = ServiceOffering.objects.filter(is_active = True).count()
+        
+        return Response({
+            "active_services" : count
+        })
     
     
 class ServiceListApiView(
