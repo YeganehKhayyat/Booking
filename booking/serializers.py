@@ -1,9 +1,31 @@
 from rest_framework import serializers
 
-from booking.models import ServiceOffering
+from booking.models import (
+    ServiceOffering ,
+    ProviderProfile ,
+    AvailabilitySlot
+    )
 
-class ServiceOfferingSerializers(serializers.ModelSerializer):
+class ProviderProfileSerializers(serializers.ModelSerializer):
+    username = serializers.CharField(
+        source = "user.username" ,
+        read_only = True,
+    )
     
+    class Meta:
+        model = ProviderProfile
+        fields =[
+            "id",
+            "username",
+            "bio",
+            "is_verified",
+        ]
+class ServiceOfferingSerializers(serializers.ModelSerializer):
+    provider = serializers.PrimaryKeyRelatedField(
+        queryset = ProviderProfile.objects.all(),
+        allow_null = True,
+        required = False,
+    )
     class Meta:
         model = ServiceOffering
         fields = [
@@ -12,7 +34,8 @@ class ServiceOfferingSerializers(serializers.ModelSerializer):
             "description",
             "duration_minutes",
             "price",
-            "is_active"
+            "is_active",
+            "provider"
         ]
         
         read_only_fields = [
@@ -39,6 +62,76 @@ class ServiceOfferingSerializers(serializers.ModelSerializer):
                     "price" : (
                         "service longer than 120 minutes cannot be free."
                     )
+                })
+                
+        return attrs
+class ServiceDetailSerializers(
+    serializers.ModelSerializer
+):
+    provider = ProviderProfileSerializers(
+        read_only = True
+    )
+    
+    class Meta:
+        model = ServiceOffering
+        fields = [
+            "id" , 
+            "title",
+            "description",
+            "duration_minutes" ,
+            "is_active",
+            "provider",
+        ]     
+class ServiceSummerySerializers(
+    serializers.ModelSerializer
+):
+    class Meta:
+        model = ServiceOffering
+        fields = [
+            "id",
+            "title",
+            "duration_minutes",
+            "price",
+        ] 
+class ProviderDetailSerializers(
+    ProviderProfileSerializers
+):
+    
+    services = ServiceSummerySerializers(
+        many = True,
+        read_only = True
+    )
+    class Meta:
+        fields = (
+            ProviderProfileSerializers.Meta.fields + 
+            ["services"]
+        )
+class AvailabilitySlotSerializers(serializers.ModelSerializer):
+    class Meta:
+        model = AvailabilitySlot
+        fields = [
+            "id",
+            "provider",
+            "start_at",
+            "end_at",
+            "is_active",
+            
+        ]
+        read_only_fileds = ["id"]
+        
+    def validate(self , attrs):
+        start = attrs.get(
+            getattr(self.instance , "start_at" , None)
+        )
+        
+        end = attrs.get(
+            getattr(self.instance , "end_at" , None)
+        )        
+        
+        if start is not None and end is not None:
+            if end <= start :
+                raise serializers.ValidationError({
+                    "end_at" : "End time must be after start time."
                 })
                 
         return attrs

@@ -3,7 +3,9 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from booking.views import (
-    ServiceOfferingViewSet
+    ServiceOfferingViewSet,
+    ProviderViewSet,
+    AvailabilitySlotViewSet,
     )
 
 router = DefaultRouter()
@@ -14,6 +16,17 @@ router.register(
     basename="service"
 )
 
+router.register(
+    r"providers",
+    ProviderViewSet,
+    basename="provider"
+)
+
+router.register(
+    r"slots",
+    AvailabilitySlotViewSet,
+    basename="slot"
+)
 
 urlpatterns = router.urls
 

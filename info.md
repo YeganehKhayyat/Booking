@@ -54,6 +54,15 @@ AvailabilitySlot
 
 Booking
 
-
 --------------
+
+start_at : 10:00
+
+end_at : 11:00
+
+{
+
+    "end_at" : "2026-12-13T09:00:00+03:30"
+
+}
 

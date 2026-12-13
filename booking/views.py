@@ -2,14 +2,24 @@ from rest_framework import status , mixins , generics
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.viewsets import ModelViewSet , ReadOnlyModelViewSet
 from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.decorators import action
 
 from django.shortcuts import get_object_or_404
 
-from booking.models import ServiceOffering
-from booking.serializers import ServiceOfferingSerializers
+from booking.models import (
+                            ServiceOffering ,
+                            ProviderProfile,
+                            AvailabilitySlot
+)
+from booking.serializers import (
+                                 ServiceOfferingSerializers ,
+                                 ServiceDetailSerializers ,
+                                 ProviderDetailSerializers,
+                                 ProviderProfileSerializers,
+                                 AvailabilitySlotSerializers
+)
 
 class HealthCheckAPIView(APIView):
     
@@ -24,7 +34,6 @@ class HealthCheckAPIView(APIView):
                 "service": "smart booking"
             }
         )
-  
 class ServiceOfferingViewSet(ModelViewSet):
     
     # queryset = ServiceOffering.objects.filter(
@@ -46,11 +55,18 @@ class ServiceOfferingViewSet(ModelViewSet):
     
     def get_serializer_class(self):
         print("Current action:", self.action)
+        if self.action == "retrieve":
+            return ServiceDetailSerializers
+        
         
         return ServiceOfferingSerializers
     
     def perform_create(self , serializer):
         print("Creating service...")
+        provider = serializer.validated_data.get("provider")
+        
+        print("provider: " , provider)
+        print("provider type:" ,type(provider))
         serializer.save()
         
     def destroy(self , request , *args , **kwargs):
@@ -99,8 +115,31 @@ class ServiceOfferingViewSet(ModelViewSet):
         return Response({
             "active_services" : count
         })
+class ProviderViewSet(ReadOnlyModelViewSet):
+    permission_classes = [AllowAny]
     
+    queryset = ProviderProfile.objects.all()
     
+    def get_queryset(self):
+        return ProviderProfile.objects.select_related(
+            "user"
+        ).prefetch_related(
+            "services"
+        )
+        
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return ProviderDetailSerializers
+        
+        return ProviderProfileSerializers   
+class AvailabilitySlotViewSet(ModelViewSet):
+    
+    permission_classes = [AllowAny]
+    serializer_class = AvailabilitySlotSerializers
+    
+    queryset = AvailabilitySlot.objects.select_related(
+        "provider"
+    ).order_by("start_at")
 class ServiceListApiView(
     mixins.ListModelMixin ,
     mixins.CreateModelMixin,
@@ -119,7 +158,6 @@ class ServiceListApiView(
     def post(self , request , *args , **kwargs):
         
         return self.create(request , *args , **kwargs) 
-    
 class ServiceListV2ApiView(
     generics.ListCreateAPIView
 ) :
@@ -129,7 +167,6 @@ class ServiceListV2ApiView(
     def get_queryset(self):
         
         return ServiceOffering.objects.filter(is_active = True).order_by("id")
-    
 class ServiceDetailAPIView(APIView):
     
     permission_classes = [AllowAny]
@@ -176,7 +213,6 @@ class ServiceDetailAPIView(APIView):
         serializer.save()
         
         return Response(serializer.data)
-    
 class ServiceDetailV2APIView(generics.RetrieveUpdateAPIView):
     
     queryset = ServiceOffering.objects.filter(
