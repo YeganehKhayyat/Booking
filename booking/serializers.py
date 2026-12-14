@@ -6,6 +6,8 @@ from booking.models import (
     AvailabilitySlot
     )
 
+from django.utils import timezone
+
 class ProviderProfileSerializers(serializers.ModelSerializer):
     username = serializers.CharField(
         source = "user.username" ,
@@ -137,17 +139,31 @@ class AvailabilitySlotSerializers(serializers.ModelSerializer):
         
     def validate(self , attrs):
         start = attrs.get(
-            getattr(self.instance , "start_at" , None)
+            getattr("start_at")
         )
         
+        if start is None and self.instance:
+            start = self.instance.start_at
+        
         end = attrs.get(
-            getattr(self.instance , "end_at" , None)
+            getattr("end_at")
         )        
         
-        if start is not None and end is not None:
-            if end <= start :
-                raise serializers.ValidationError({
-                    "end_at" : "End time must be after start time."
-                })
+        if end is None and self.instance:
+            end = self.instance.end_at
+        
+        if end <= start :
+            raise serializers.ValidationError({
+                "end_at" : "End time must be after start time."
+            })
                 
         return attrs
+    
+    def validate_start_at(self , value):
+        
+        if value < timezone.now():
+            raise serializers.ValidationError(
+                "The start time cannnot be in the past."
+            )
+            
+        return value
