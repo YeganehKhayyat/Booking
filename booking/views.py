@@ -137,9 +137,21 @@ class AvailabilitySlotViewSet(ModelViewSet):
     permission_classes = [AllowAny]
     serializer_class = AvailabilitySlotSerializers
     
-    queryset = AvailabilitySlot.objects.select_related(
-        "provider"
-    ).order_by("start_at")
+    queryset = AvailabilitySlot.objects.all()
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        provider_id = self.request.query_params.get("provider_id")
+        
+        if provider_id is not None:
+            if not provider_id.isdigit():
+                
+                return queryset.none()
+            
+            queryset = queryset.filter(provider_id = provider_id)
+        
+        return queryset
 class ServiceListApiView(
     mixins.ListModelMixin ,
     mixins.CreateModelMixin,
