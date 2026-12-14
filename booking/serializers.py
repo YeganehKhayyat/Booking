@@ -92,7 +92,14 @@ class ServiceSummerySerializers(
             "title",
             "duration_minutes",
             "price",
-        ] 
+        ]         
+class SlotSimpleSerializers(serializers.ModelSerializer):
+    class Meta:
+        fields = [
+            "id",
+            "start_at",
+            "end_at"
+        ]
 class ProviderDetailSerializers(
     ProviderProfileSerializers
 ):
@@ -101,11 +108,20 @@ class ProviderDetailSerializers(
         many = True,
         read_only = True
     )
-    class Meta:
+    
+    slots = serializers.SerializerMethodField()
+    
+    class Meta(ProviderProfileSerializers.Meta):
         fields = (
             ProviderProfileSerializers.Meta.fields + 
-            ["services"]
+            ["services" , "slots"]
         )
+    
+    def get_slots(self , obj):
+        
+        active_slots = obj.slots.filter(is_active = True)
+        
+        return SlotSimpleSerializers(active_slots , many = True).data
 class AvailabilitySlotSerializers(serializers.ModelSerializer):
     class Meta:
         model = AvailabilitySlot
