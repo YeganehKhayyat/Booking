@@ -1,7 +1,7 @@
 from rest_framework import status , mixins , generics
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny , IsAuthenticated
 from rest_framework.viewsets import ModelViewSet , ReadOnlyModelViewSet
 from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.decorators import action
@@ -42,7 +42,8 @@ class ServiceOfferingViewSet(ModelViewSet):
     
     # serializer_class = ServiceOfferingSerializers
     
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
+    
     def get_queryset(self):
         
         queryset = ServiceOffering.objects.all()
@@ -152,6 +153,27 @@ class AvailabilitySlotViewSet(ModelViewSet):
             queryset = queryset.filter(provider_id = provider_id)
         
         return queryset
+     
+class WhoAmIAPIView(APIView):
+    
+    permission_classes = [IsAuthenticated]
+    
+    def get(self , request):
+        return Response({
+            "id" : request.user.id,
+            "username" : request.user.get_username(),
+            "is_authenticated" : request.user.is_authenticated,
+            "authentication_type" : (
+                type(request.successful_authenticator).__name__    # get type and give name
+            ),
+        })
+    
+    
+     
+# ================================= old =================================
+
+'''
+
 class ServiceListApiView(
     mixins.ListModelMixin ,
     mixins.CreateModelMixin,
@@ -244,5 +266,6 @@ class ServiceDetailV2APIView(generics.RetrieveUpdateAPIView):
         
     #     print("URL kwargs:" , obj.pk , obj.title)
     #     return obj
-        
+
+'''       
         
