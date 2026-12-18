@@ -15,7 +15,6 @@ class ProviderProfile(models.Model):
     def __str__(self):
         return self.user.username
 
-
 class ServiceOffering(models.Model):
     
     title = models.CharField(max_length=120)
@@ -38,8 +37,6 @@ class ServiceOffering(models.Model):
     
     def __str__(self):
         return self.title
-    
-    
 class AvailabilitySlot(models.Model):
     provider = models.ForeignKey(
         ProviderProfile,
